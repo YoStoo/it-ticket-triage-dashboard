@@ -1,0 +1,9 @@
+title,description,requester,department
+Wi-Fi keeps dropping in the west wing,"Laptops in the west wing disconnect from corporate Wi-Fi every few minutes. Wired connections still work. About 15 people are affected this morning.",Samira Holt,Operations
+Authenticator codes are not accepted,"My MFA codes from the authenticator app are rejected and I cannot sign in to email. I have a payroll review in an hour.",Leo Martins,Finance
+Laptop charger port is loose,"The charging port on my laptop is loose and the battery drains even while plugged in. I can still work if I hold the cable, but I need a repair.",Nina Patel,Product
+Suspicious login alert on shared mailbox,"We received an alert that the invoices shared mailbox signed in from an unknown device. Nobody on the team recognizes it.",Chris Adeyemi,Finance
+Need Zoom license for a new coordinator,"A new coordinator starts Thursday and needs a Zoom license for client calls. Their manager approved the request.",Riley Nguyen,Customer Success
+macOS app will not install,"The approved note-taking app fails to install on my Mac and shows an error about the developer not being verified. I can keep using the web version for now.",Sofia Alvarez,Design
+Print jobs stuck in the queue,"Nobody in accounting can print. Jobs sit in the print queue and never reach the printer. Month-end reports are due this afternoon.",Ben Carter,Finance
+Password lockout after vacation,"I came back from vacation and my Active Directory account is locked after a few failed sign-in attempts. I need it unlocked this morning.",Priya Shah,Finance
