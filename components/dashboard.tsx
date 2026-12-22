@@ -888,6 +888,8 @@ export function Dashboard() {
           <p className="mt-3 text-xs leading-5 text-muted">
             A session key stays in this browser tab and is sent only to this app when
             Live LLM mode sorts a ticket. It is not written into the page bundle.
+            A custom endpoint uses the key entered here. The server key is used only
+            for the built-in Gemini and OpenAI providers.
             {mode === "llm" && !liveReady
               ? " Live LLM is selected, but no key or endpoint is available yet."
               : ""}

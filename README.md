@@ -81,7 +81,7 @@ OPENAI_BASE_URL=http://127.0.0.1:11434
 LLM_MODEL=llama3.1
 ```
 
-You can also open Settings in the dashboard, switch to Live LLM, and paste a key for the current browser session. The key stays in session storage and is sent only to this app's triage route. It is not bundled into the page.
+You can also open Settings in the dashboard, switch to Live LLM, and paste a key for the current browser session. The key stays in session storage and is sent only to this app's triage route. It is not bundled into the page. A custom endpoint uses the key entered in Settings. A server key is used only for the built-in Gemini and OpenAI providers, or for an endpoint set by the owner in the environment.
 
 A published deployment cannot call a loopback Ollama URL. Use a server environment variable for a hosted model, or run Ollama while the app is running locally.
 

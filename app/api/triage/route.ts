@@ -1,26 +1,22 @@
 import { draftToRaw, smartTriage } from "@/lib/classifier";
-import { triageWithOptionalLlm } from "@/lib/server/llm";
+import { llmCallUsesServerKey, triageWithOptionalLlm } from "@/lib/server/llm";
 import type { LlmProvider, LlmSettings, TicketDraft } from "@/lib/types";
 
 const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 40;
-const hits = new Map<string, number[]>();
+const MAX_LLM_REQUESTS = 60;
+const MAX_SERVER_KEY_REQUESTS = 30;
+const MAX_BODY_BYTES = 20_000;
 
-function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim();
-  return ip || "local";
-}
+const llmHits: number[] = [];
+const serverKeyHits: number[] = [];
 
-function allow(key: string): boolean {
+function allow(bucket: number[], limit: number): boolean {
   const now = Date.now();
-  const recent = (hits.get(key) ?? []).filter((time) => now - time < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) {
-    hits.set(key, recent);
-    return false;
-  }
-  recent.push(now);
-  hits.set(key, recent);
+  const recent = bucket.filter((time) => now - time < WINDOW_MS);
+  bucket.length = 0;
+  bucket.push(...recent);
+  if (recent.length >= limit) return false;
+  bucket.push(now);
   return true;
 }
 
@@ -60,16 +56,40 @@ function readSettings(value: unknown): Partial<LlmSettings> | undefined {
   return settings;
 }
 
-export async function POST(request: Request) {
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 20_000) {
-    return Response.json({ error: "Request is too large." }, { status: 413 });
+async function readJsonBody(request: Request): Promise<unknown> {
+  const reader = request.body?.getReader();
+  if (!reader) throw new Error("empty");
+
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      throw new Error("too-large");
+    }
+    chunks.push(value);
   }
 
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error instanceof Error && error.message === "too-large") {
+      return Response.json({ error: "Request is too large." }, { status: 413 });
+    }
     return Response.json({ error: "Send a JSON ticket." }, { status: 400 });
   }
 
@@ -97,17 +117,23 @@ export async function POST(request: Request) {
     return Response.json({ result: smartTriage(ticket) });
   }
 
-  if (!allow(clientKey(request))) {
-    return Response.json(
-      {
-        result: smartTriage(ticket),
-        fallbackNote:
-          "Live model requests are temporarily limited, so Smart Triage was used.",
-      },
-      { status: 200 },
-    );
+  const settings = readSettings(payload.settings);
+  if (!allow(llmHits, MAX_LLM_REQUESTS)) {
+    return Response.json({
+      result: smartTriage(ticket),
+      fallbackNote:
+        "Live model requests are temporarily limited, so Smart Triage was used.",
+    });
   }
 
-  const outcome = await triageWithOptionalLlm(ticket, readSettings(payload.settings));
+  if (llmCallUsesServerKey(settings) && !allow(serverKeyHits, MAX_SERVER_KEY_REQUESTS)) {
+    return Response.json({
+      result: smartTriage(ticket),
+      fallbackNote:
+        "Live model requests are temporarily limited, so Smart Triage was used.",
+    });
+  }
+
+  const outcome = await triageWithOptionalLlm(ticket, settings);
   return Response.json(outcome);
 }

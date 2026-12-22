@@ -11,7 +11,9 @@ import type {
   RawTicket,
   TriageResult,
 } from "../types";
-import { assertSafeLlmBaseUrl } from "./safe-url";
+import { assertSafeLlmBaseUrl, fetchPinned } from "./safe-url";
+
+const OFFICIAL_OPENAI_BASE = "https://api.openai.com/v1";
 
 const DEFAULT_MODELS: Record<LlmProvider, string> = {
   gemini: "gemini-2.5-flash",
@@ -181,24 +183,29 @@ async function callGemini(
   return text;
 }
 
+function safeModelName(model: string, fallback: string): string {
+  const trimmed = model.trim();
+  if (/^[a-zA-Z0-9._:-]{1,80}$/.test(trimmed)) return trimmed;
+  return fallback;
+}
+
 async function callOpenAiCompatible(
   ticket: RawTicket,
   apiKey: string,
   model: string,
   baseUrl: string,
 ): Promise<string> {
-  const root = baseUrl.replace(/\/+$/, "");
-  const endpoint = root.endsWith("/v1")
-    ? `${root}/chat/completions`
-    : `${root}/v1/chat/completions`;
+  const safe = await assertSafeLlmBaseUrl(baseUrl);
+  const pathSuffix = safe.url.pathname.replace(/\/+$/, "").endsWith("/v1")
+    ? "/chat/completions"
+    : "/v1/chat/completions";
 
   const headers: Record<string, string> = {
     "content-type": "application/json",
   };
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
 
-  const response = await fetch(endpoint, {
-    method: "POST",
+  const response = await fetchPinned(safe, pathSuffix, {
     headers,
     body: JSON.stringify({
       model,
@@ -209,17 +216,27 @@ async function callOpenAiCompatible(
         { role: "user", content: userPrompt(ticket) },
       ],
     }),
-    redirect: "error",
-    signal: AbortSignal.timeout(20_000),
+    timeoutMs: 20_000,
   });
 
-  const raw = await readModelText(response);
-  const parsed = JSON.parse(raw) as {
+  if (response.text.length > 200_000) {
+    throw new Error("The model response was too large.");
+  }
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`The model provider returned HTTP ${response.status}.`);
+  }
+
+  const parsed = JSON.parse(response.text) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
   const text = parsed.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error("The model returned an empty response.");
   return text;
+}
+
+function serverKeyFor(provider: LlmProvider): string {
+  if (provider === "gemini") return process.env.GEMINI_API_KEY?.trim() ?? "";
+  return process.env.OPENAI_API_KEY?.trim() ?? "";
 }
 
 export async function triageWithOptionalLlm(
@@ -228,12 +245,12 @@ export async function triageWithOptionalLlm(
 ): Promise<{ result: TriageResult; fallbackNote?: string }> {
   const server = serverLlmConfig();
   const provider = settings?.provider || server.provider;
-  const apiKey = settings?.apiKey?.trim() || server.apiKey;
-  const model =
-    settings?.model?.trim() ||
-    server.model ||
-    (provider ? DEFAULT_MODELS[provider] : "");
-  const requestedBase = settings?.baseUrl?.trim() || server.baseUrl;
+  const visitorKey = settings?.apiKey?.trim() ?? "";
+  const visitorBase = settings?.baseUrl?.trim() ?? "";
+  const model = safeModelName(
+    settings?.model?.trim() || server.model || "",
+    provider ? DEFAULT_MODELS[provider] : DEFAULT_MODELS.openai,
+  );
 
   if (!provider) {
     return {
@@ -242,11 +259,49 @@ export async function triageWithOptionalLlm(
     };
   }
 
-  if (provider !== "compatible" && !apiKey) {
-    return {
-      result: smartTriage(ticket),
-      fallbackNote: "No API key is available, so Smart Triage was used.",
-    };
+  // A server key is only ever sent to the official provider, or to the
+  // endpoint the owner configured in the environment. A visitor-supplied
+  // URL must use the visitor's own key, or no key at all for a local model.
+  let apiKey = "";
+  let baseUrl = "";
+
+  if (provider === "gemini") {
+    apiKey = visitorKey || serverKeyFor("gemini");
+    if (!apiKey) {
+      return {
+        result: smartTriage(ticket),
+        fallbackNote: "No API key is available, so Smart Triage was used.",
+      };
+    }
+  } else if (visitorBase) {
+    apiKey = visitorKey;
+    baseUrl = visitorBase;
+    if (provider === "openai" && !apiKey) {
+      return {
+        result: smartTriage(ticket),
+        fallbackNote:
+          "A custom model endpoint needs its own API key, so Smart Triage was used.",
+      };
+    }
+  } else if (provider === "openai") {
+    apiKey = visitorKey || serverKeyFor("openai");
+    baseUrl = OFFICIAL_OPENAI_BASE;
+    if (!apiKey) {
+      return {
+        result: smartTriage(ticket),
+        fallbackNote: "No API key is available, so Smart Triage was used.",
+      };
+    }
+  } else {
+    apiKey = visitorKey || (server.baseUrl ? serverKeyFor("openai") : "");
+    baseUrl = server.baseUrl;
+    if (!baseUrl) {
+      return {
+        result: smartTriage(ticket),
+        fallbackNote:
+          "No compatible model endpoint is configured, so Smart Triage was used.",
+      };
+    }
   }
 
   try {
@@ -254,19 +309,11 @@ export async function triageWithOptionalLlm(
     if (provider === "gemini") {
       text = await callGemini(ticket, apiKey, model || DEFAULT_MODELS.gemini);
     } else {
-      const base =
-        provider === "openai" && !requestedBase
-          ? "https://api.openai.com/v1"
-          : requestedBase;
-      if (!base) {
-        throw new Error("An OpenAI-compatible endpoint URL is required.");
-      }
-      const safe = await assertSafeLlmBaseUrl(base);
       text = await callOpenAiCompatible(
         ticket,
         apiKey,
         model || DEFAULT_MODELS.compatible,
-        safe.toString().replace(/\/+$/, ""),
+        baseUrl,
       );
     }
 
@@ -279,4 +326,16 @@ export async function triageWithOptionalLlm(
       fallbackNote: `${message} Smart Triage was used instead.`,
     };
   }
+}
+
+export function llmCallUsesServerKey(settings?: Partial<LlmSettings>): boolean {
+  const server = serverLlmConfig();
+  const provider = settings?.provider || server.provider;
+  const visitorKey = settings?.apiKey?.trim() ?? "";
+  const visitorBase = settings?.baseUrl?.trim() ?? "";
+  if (!provider || visitorKey) return false;
+  if (provider === "gemini") return Boolean(serverKeyFor("gemini"));
+  if (visitorBase) return false;
+  if (provider === "openai") return Boolean(serverKeyFor("openai"));
+  return Boolean(server.baseUrl && serverKeyFor("openai"));
 }
