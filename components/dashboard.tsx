@@ -822,7 +822,7 @@ export function Dashboard() {
               />
               <span>
                 <strong>Live LLM.</strong> Optional. Uses Gemini, OpenAI, or an
-                OpenAI-compatible endpoint. Falls back to Smart Triage if the call fails.
+                OpenAI-compatible endpoint. If no key is set, tickets stay on Smart Triage.
               </span>
             </label>
           </fieldset>

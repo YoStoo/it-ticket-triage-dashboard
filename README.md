@@ -58,7 +58,7 @@ npm start
 
 ## Optional Live LLM mode
 
-Smart Triage needs no key. To turn on Live LLM mode, set one of these environment variables before starting the app:
+Smart Triage is the default and needs no key. Publishing the app does not require an API key. To turn on Live LLM mode locally, set one of these environment variables before starting the app:
 
 ```bash
 GEMINI_API_KEY=your-gemini-key
