@@ -14,6 +14,7 @@ Help desk queues fill up with VPN drops, password lockouts, swollen laptop batte
 - Supports CSV import for batch sorting and CSV export of the triaged queue.
 - Shows KPI cards, category / priority / team charts, search, and filters.
 - Opens a ticket detail panel where you can change status, copy the draft reply, or override category and priority.
+- Includes a light and dark mode toggle. The first visit follows the system preference, and a later choice is remembered in the browser.
 
 The sample tickets are fictional workplace examples. They are not real employee records.
 

@@ -4,10 +4,10 @@ import { CATEGORIES, PRIORITIES, TEAMS } from "@/lib/types";
 import type { Ticket } from "@/lib/types";
 
 const PRIORITY_COLOR: Record<string, string> = {
-  Critical: "#9f2d2d",
-  High: "#c2410c",
-  Medium: "#a16207",
-  Low: "#3f6212",
+  Critical: "var(--priority-critical)",
+  High: "var(--priority-high)",
+  Medium: "var(--priority-medium)",
+  Low: "var(--priority-low)",
 };
 
 function BarList({
@@ -24,12 +24,12 @@ function BarList({
             <span className="text-ink">{row.label}</span>
             <span className="font-mono text-xs text-muted">{row.value}</span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-[#efeae1]">
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--track)]">
             <div
               className="h-full rounded-full"
               style={{
                 width: `${(row.value / max) * 100}%`,
-                background: row.color ?? "#1f4d40",
+                background: row.color ?? "var(--bar)",
               }}
             />
           </div>
@@ -52,7 +52,7 @@ export function Charts({ tickets }: { tickets: Ticket[] }) {
   const byTeam = TEAMS.map((label) => ({
     label,
     value: tickets.filter((ticket) => ticket.assignedTeam === label).length,
-    color: "#9a6b2f",
+    color: "var(--team-bar)",
   }));
 
   const total = Math.max(1, tickets.length);
@@ -69,7 +69,7 @@ export function Charts({ tickets }: { tickets: Ticket[] }) {
 
   const gradient =
     slices.length === 0
-      ? "#efeae1"
+      ? "var(--track)"
       : `conic-gradient(${slices
           .map(
             (slice) =>
@@ -79,7 +79,7 @@ export function Charts({ tickets }: { tickets: Ticket[] }) {
 
   return (
     <section className="grid gap-4 lg:grid-cols-3">
-      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_rgba(27,36,32,0.04)]">
+      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_var(--shadow)]">
         <h2 className="text-sm font-semibold tracking-wide text-pine-deep">
           Tickets by category
         </h2>
@@ -87,7 +87,7 @@ export function Charts({ tickets }: { tickets: Ticket[] }) {
         <BarList rows={byCategory} />
       </article>
 
-      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_rgba(27,36,32,0.04)]">
+      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_var(--shadow)]">
         <h2 className="text-sm font-semibold tracking-wide text-pine-deep">
           Priority distribution
         </h2>
@@ -120,7 +120,7 @@ export function Charts({ tickets }: { tickets: Ticket[] }) {
         </div>
       </article>
 
-      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_rgba(27,36,32,0.04)]">
+      <article className="rounded-2xl border border-line bg-card p-4 shadow-[0_1px_0_var(--shadow)]">
         <h2 className="text-sm font-semibold tracking-wide text-pine-deep">
           Team workload
         </h2>

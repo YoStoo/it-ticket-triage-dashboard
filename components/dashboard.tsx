@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Charts } from "@/components/charts";
+import { ThemeToggle } from "@/components/theme-toggle";
 import {
   applyTriage,
   draftToRaw,
@@ -58,17 +59,17 @@ const TRIAGE_STEPS = [
 ];
 
 function priorityClass(priority: Priority): string {
-  if (priority === "Critical") return "bg-[#f8e4e4] text-[#9f2d2d]";
-  if (priority === "High") return "bg-[#fde8d8] text-[#c2410c]";
-  if (priority === "Medium") return "bg-[#f8efd4] text-[#a16207]";
-  return "bg-[#e5efd8] text-[#3f6212]";
+  if (priority === "Critical") return "badge badge-critical";
+  if (priority === "High") return "badge badge-high";
+  if (priority === "Medium") return "badge badge-medium";
+  return "badge badge-low";
 }
 
 function statusClass(status: Status): string {
-  if (status === "Resolved") return "bg-[#e5efd8] text-[#3f6212]";
-  if (status === "In Progress") return "bg-[#dce8f5] text-[#1d4e89]";
-  if (status === "Waiting") return "bg-[#f8efd4] text-[#a16207]";
-  return "bg-[#ece7de] text-[#3f4a45]";
+  if (status === "Resolved") return "badge badge-low";
+  if (status === "In Progress") return "badge badge-progress";
+  if (status === "Waiting") return "badge badge-medium";
+  return "badge badge-neutral";
 }
 
 function formatWhen(iso: string): string {
@@ -357,14 +358,14 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-[#0f2a23] bg-pine-deep text-[#f6f3ec]">
+      <header className="border-b border-black/20 bg-[var(--header)] text-[color:var(--header-ink)]">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#d7c4a3]">
+            <p className="font-mono text-xs uppercase tracking-[0.18em] text-[color:var(--header-kicker)]">
               IT operations portfolio
             </p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight">Ticket Triage</h1>
-            <p className="mt-1 max-w-2xl text-sm text-[#d5ddd8]">
+            <p className="mt-1 max-w-2xl text-sm text-[color:var(--header-muted)]">
               Auto-sorting help desk queue by Shervin Wilkinson. New tickets are
               categorized, prioritized, routed, and given a first-response draft.
             </p>
@@ -373,6 +374,7 @@ export function Dashboard() {
             <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs">
               {mode === "smart" ? "Smart Triage" : "Live LLM"}
             </span>
+            <ThemeToggle />
             <button
               type="button"
               className="rounded-full border border-white/20 px-3 py-2 text-sm hover:bg-white/10"
@@ -382,7 +384,7 @@ export function Dashboard() {
             </button>
             <button
               type="button"
-              className="rounded-full bg-[#f3e6cf] px-4 py-2 text-sm font-medium text-pine-deep hover:bg-white"
+              className="rounded-full bg-[var(--cta)] px-4 py-2 text-sm font-medium text-[color:var(--cta-ink)] hover:bg-white"
               onClick={() => {
                 setPanel("new");
                 setPreview(null);
@@ -419,21 +421,21 @@ export function Dashboard() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-[#f7f3eb]"
+                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-subtle"
                 onClick={() => setPanel("csv")}
               >
                 Import CSV
               </button>
               <button
                 type="button"
-                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-[#f7f3eb]"
+                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-subtle"
                 onClick={exportCsv}
               >
                 Export CSV
               </button>
               <button
                 type="button"
-                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-[#f7f3eb]"
+                className="rounded-full border border-line px-3 py-2 text-sm hover:bg-subtle"
                 onClick={resetQueue}
               >
                 Reset sample queue
@@ -448,7 +450,7 @@ export function Dashboard() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="ID, person, keyword"
-                className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2"
               />
             </label>
             <FilterSelect
@@ -488,7 +490,7 @@ export function Dashboard() {
                 {filtered.map((ticket) => (
                   <tr
                     key={ticket.id}
-                    className="cursor-pointer border-b border-[#efeae1] hover:bg-[#faf7f1]"
+                    className="cursor-pointer border-b border-[var(--row-line)] hover:bg-[var(--row-hover)]"
                     onClick={() => setSelectedId(ticket.id)}
                   >
                     <td className="py-3 pr-3">
@@ -523,7 +525,7 @@ export function Dashboard() {
               <button
                 key={ticket.id}
                 type="button"
-                className="rounded-2xl border border-line bg-white p-3 text-left"
+                className="rounded-2xl border border-line bg-field p-3 text-left"
                 onClick={() => setSelectedId(ticket.id)}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -552,7 +554,7 @@ export function Dashboard() {
       </footer>
 
       {selected ? (
-        <div className="fixed inset-0 z-30 flex justify-end bg-[#1b2420]/40">
+        <div className="fixed inset-0 z-30 flex justify-end bg-[var(--overlay)]">
           <button
             type="button"
             className="h-full flex-1 cursor-default"
@@ -582,7 +584,7 @@ export function Dashboard() {
                 <label className="text-sm">
                   <span className="mb-1 block text-muted">Status</span>
                   <select
-                    className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2"
                     value={selected.status}
                     onChange={(event) =>
                       updateTicket(selected.id, { status: event.target.value as Status })
@@ -596,7 +598,7 @@ export function Dashboard() {
                 <label className="text-sm">
                   <span className="mb-1 block text-muted">Category</span>
                   <select
-                    className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2"
                     value={selected.category}
                     onChange={(event) =>
                       updateTicket(selected.id, {
@@ -613,7 +615,7 @@ export function Dashboard() {
                 <label className="text-sm">
                   <span className="mb-1 block text-muted">Priority</span>
                   <select
-                    className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2"
                     value={selected.priority}
                     onChange={(event) =>
                       updateTicket(selected.id, {
@@ -630,7 +632,7 @@ export function Dashboard() {
                 <label className="text-sm">
                   <span className="mb-1 block text-muted">Assigned team</span>
                   <select
-                    className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                    className="w-full rounded-xl border border-line bg-field px-3 py-2"
                     value={selected.assignedTeam}
                     onChange={(event) =>
                       updateTicket(selected.id, {
@@ -646,28 +648,28 @@ export function Dashboard() {
                 </label>
               </div>
 
-              <div className="rounded-2xl bg-[#f7f3eb] p-4">
+              <div className="rounded-2xl bg-subtle p-4">
                 <div className="flex flex-wrap gap-2 text-xs">
                   <span className={`rounded-full px-2 py-1 ${priorityClass(selected.priority)}`}>
                     {selected.priority}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-1">
+                  <span className="badge badge-chip">
                     {selected.confidence}% confidence
                   </span>
-                  <span className="rounded-full bg-white px-2 py-1">
+                  <span className="badge badge-chip">
                     SLA {selected.slaTarget}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-1">
+                  <span className="badge badge-chip">
                     {selected.triageMode === "llm" ? "Live LLM" : "Smart Triage"}
                   </span>
                   {selected.overridden ? (
-                    <span className="rounded-full bg-white px-2 py-1">Manually adjusted</span>
+                    <span className="badge badge-chip">Manually adjusted</span>
                   ) : null}
                 </div>
                 <h3 className="mt-3 text-sm font-semibold">Triage reasoning</h3>
                 <p className="mt-1 text-sm leading-6 text-muted">{selected.reasoning}</p>
                 {selected.fallbackNote ? (
-                  <p className="mt-2 text-sm text-[#9a6b2f]">{selected.fallbackNote}</p>
+                  <p className="mt-2 text-sm text-[color:var(--warning)]">{selected.fallbackNote}</p>
                 ) : null}
               </div>
 
@@ -686,7 +688,7 @@ export function Dashboard() {
                     {copied ? "Copied" : "Copy draft"}
                   </button>
                 </div>
-                <pre className="whitespace-pre-wrap rounded-2xl border border-line bg-white p-4 font-sans text-sm leading-6">
+                <pre className="whitespace-pre-wrap rounded-2xl border border-line bg-field p-4 font-sans text-sm leading-6">
                   {selected.firstResponse}
                 </pre>
               </div>
@@ -702,7 +704,7 @@ export function Dashboard() {
               <button
                 key={example.label}
                 type="button"
-                className="rounded-full border border-line px-3 py-1 text-sm hover:bg-[#f7f3eb]"
+                className="rounded-full border border-line px-3 py-1 text-sm hover:bg-subtle"
                 onClick={() =>
                   setDraft({
                     title: example.title,
@@ -728,14 +730,14 @@ export function Dashboard() {
           {busy ? (
             <ol className="mt-3 space-y-1 text-sm text-muted">
               {TRIAGE_STEPS.map((label, index) => (
-                <li key={label} className={index <= step ? "text-pine" : ""}>
+                <li key={label} className={index <= step ? "text-accent" : ""}>
                   {index < step ? "Done" : index === step ? "Now" : "Next"} · {label}
                 </li>
               ))}
             </ol>
           ) : null}
           {preview ? (
-            <div className="mt-4 rounded-2xl bg-[#f7f3eb] p-4 text-sm">
+            <div className="mt-4 rounded-2xl bg-subtle p-4 text-sm">
               <p className="font-medium">
                 {preview.id} · {preview.category} · {preview.priority}
               </p>
@@ -745,7 +747,7 @@ export function Dashboard() {
               <p className="mt-2 leading-6">{preview.reasoning}</p>
               <button
                 type="button"
-                className="mt-3 rounded-full border border-line bg-white px-3 py-1"
+                className="mt-3 rounded-full border border-line bg-field px-3 py-1"
                 onClick={() => {
                   setSelectedId(preview.id);
                   setPanel(null);
@@ -765,13 +767,13 @@ export function Dashboard() {
             are optional. Up to 50 rows are sorted in one batch.
           </p>
           <a
-            className="mt-2 inline-block text-sm text-pine underline"
+            className="mt-2 inline-block text-sm text-accent underline"
             href="/sample-tickets.csv"
             download
           >
             Download sample CSV
           </a>
-          <label className="mt-4 block rounded-2xl border border-dashed border-line bg-[#faf7f1] px-4 py-6 text-center text-sm">
+          <label className="mt-4 block rounded-2xl border border-dashed border-line bg-subtle px-4 py-6 text-center text-sm">
             <span className="block font-medium">Choose a CSV file</span>
             <input
               className="mt-3 block w-full text-sm"
@@ -781,11 +783,11 @@ export function Dashboard() {
             />
           </label>
           {csvName ? <p className="mt-2 text-sm text-muted">{csvName}</p> : null}
-          {csvError ? <p className="mt-2 text-sm text-[#9f2d2d]">{csvError}</p> : null}
+          {csvError ? <p className="mt-2 text-sm text-[color:var(--danger)]">{csvError}</p> : null}
           {csvDrafts.length > 0 ? (
             <p className="mt-2 text-sm">{csvDrafts.length} tickets ready to sort.</p>
           ) : null}
-          {batchProgress ? <p className="mt-2 text-sm text-pine">{batchProgress}</p> : null}
+          {batchProgress ? <p className="mt-2 text-sm text-accent">{batchProgress}</p> : null}
           <button
             type="button"
             disabled={busy || csvDrafts.length === 0}
@@ -837,7 +839,7 @@ export function Dashboard() {
             <label className="text-sm">
               <span className="mb-1 block text-muted">Provider</span>
               <select
-                className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2"
                 value={settings.provider}
                 onChange={(event) =>
                   setSettings({
@@ -854,7 +856,7 @@ export function Dashboard() {
             <label className="text-sm">
               <span className="mb-1 block text-muted">Model</span>
               <input
-                className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2"
                 value={settings.model}
                 placeholder="Leave blank for the default model"
                 onChange={(event) => setSettings({ ...settings, model: event.target.value })}
@@ -863,7 +865,7 @@ export function Dashboard() {
             <label className="text-sm">
               <span className="mb-1 block text-muted">API key</span>
               <input
-                className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                className="w-full rounded-xl border border-line bg-field px-3 py-2"
                 type="password"
                 autoComplete="off"
                 value={settings.apiKey}
@@ -875,7 +877,7 @@ export function Dashboard() {
               <label className="text-sm">
                 <span className="mb-1 block text-muted">Endpoint URL</span>
                 <input
-                  className="w-full rounded-xl border border-line bg-white px-3 py-2"
+                  className="w-full rounded-xl border border-line bg-field px-3 py-2"
                   value={settings.baseUrl}
                   placeholder="http://127.0.0.1:11434"
                   onChange={(event) =>
@@ -908,7 +910,7 @@ export function Dashboard() {
       ) : null}
 
       {toast ? (
-        <div className="fixed bottom-4 left-1/2 z-40 w-[min(92vw,28rem)] -translate-x-1/2 rounded-full bg-pine-deep px-4 py-2 text-center text-sm text-white shadow-lg">
+        <div className="fixed bottom-4 left-1/2 z-40 w-[min(92vw,28rem)] -translate-x-1/2 rounded-full bg-[var(--header)] px-4 py-2 text-center text-sm text-[color:var(--header-ink)] shadow-lg">
           {toast}
         </div>
       ) : null}
@@ -949,7 +951,7 @@ function FilterSelect({
     <label className="text-sm">
       <span className="mb-1 block text-muted">{label}</span>
       <select
-        className="w-full rounded-xl border border-line bg-white px-3 py-2"
+        className="w-full rounded-xl border border-line bg-field px-3 py-2"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -971,7 +973,7 @@ function Modal({
   children: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[#1b2420]/45 p-0 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[var(--overlay)] p-0 sm:items-center sm:p-4">
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-card p-5 shadow-2xl sm:rounded-3xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{title}</h2>
@@ -1001,7 +1003,7 @@ function TicketForm({
       <label className="text-sm">
         <span className="mb-1 block text-muted">Title</span>
         <input
-          className="w-full rounded-xl border border-line bg-white px-3 py-2"
+          className="w-full rounded-xl border border-line bg-field px-3 py-2"
           value={draft.title}
           onChange={(event) => onChange({ ...draft, title: event.target.value })}
         />
@@ -1009,7 +1011,7 @@ function TicketForm({
       <label className="text-sm">
         <span className="mb-1 block text-muted">Description</span>
         <textarea
-          className="min-h-28 w-full rounded-xl border border-line bg-white px-3 py-2"
+          className="min-h-28 w-full rounded-xl border border-line bg-field px-3 py-2"
           value={draft.description}
           onChange={(event) => onChange({ ...draft, description: event.target.value })}
         />
@@ -1018,7 +1020,7 @@ function TicketForm({
         <label className="text-sm">
           <span className="mb-1 block text-muted">Requester</span>
           <input
-            className="w-full rounded-xl border border-line bg-white px-3 py-2"
+            className="w-full rounded-xl border border-line bg-field px-3 py-2"
             value={draft.requester}
             onChange={(event) => onChange({ ...draft, requester: event.target.value })}
           />
@@ -1026,7 +1028,7 @@ function TicketForm({
         <label className="text-sm">
           <span className="mb-1 block text-muted">Department</span>
           <input
-            className="w-full rounded-xl border border-line bg-white px-3 py-2"
+            className="w-full rounded-xl border border-line bg-field px-3 py-2"
             value={draft.department}
             onChange={(event) => onChange({ ...draft, department: event.target.value })}
           />
