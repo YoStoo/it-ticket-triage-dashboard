@@ -2,7 +2,7 @@
 
 **Live demo:** [https://ticket-triage.apps.grok.bot](https://ticket-triage.apps.grok.bot)
 
-Ticket Triage is an auto-sorting IT help desk dashboard by Shervin Wilkinson, an aspiring IT and AI engineer.
+Ticket Triage is an auto-sorting IT help desk dashboard by Shervin Wilkinson, who builds projects in tech and AI.
 
 Help desk queues fill up with VPN drops, password lockouts, swollen laptop batteries, phishing reports, printer failures, and access requests. Someone still has to read each ticket, decide how urgent it is, send it to the right team, and write a first reply. This app does that first pass automatically, so a technician can start from a sorted queue instead of a blank inbox.
 
@@ -100,11 +100,11 @@ Export includes the original ticket fields plus category, priority, confidence, 
 
 ## Project layout
 
-- `lib/classifier.ts` — Smart Triage rules, routing, and response drafts
-- `lib/seed.ts` — sample queue and quick examples
-- `lib/server/llm.ts` — optional Gemini, OpenAI, and compatible model calls
-- `components/dashboard.tsx` — queue, filters, import, and ticket detail
-- `app/api/triage/route.ts` — live triage endpoint with Smart Triage fallback
+- `lib/classifier.ts`: Smart Triage rules, routing, and response drafts
+- `lib/seed.ts`: sample queue and quick examples
+- `lib/server/llm.ts`: optional Gemini, OpenAI, and compatible model calls
+- `components/dashboard.tsx`: queue, filters, import, and ticket detail
+- `app/api/triage/route.ts`: live triage endpoint with Smart Triage fallback
 
 ## Why this project
 
